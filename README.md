@@ -68,7 +68,7 @@ access to the repository, a GHCR login, a filled-in `.env`, and one kernel setti
 | [Code runner](docs/code-runner.md) | How Run works, the sandbox, languages |
 | [Code visualiser](docs/visualiser.md) | Stepping through C++ and Python for teaching: views, how tracing works, limits |
 | [Development](docs/development.md) | Running locally, API documentation |
-| [Testing](docs/testing.md) | Test suites, integration and smoke tests, CI, release readiness |
+| [Testing](docs/testing.md) | Test suites, integration, end-to-end and smoke tests, CI, release readiness |
 | [Features](docs/features.md) | Everything the product does, and where it is in the app |
 | [Architecture](docs/ARCHITECTURE.md) | System and ER diagrams, design decisions |
 | [SRS](docs/SRS.md) | Requirements specification |
@@ -78,6 +78,7 @@ access to the repository, a GHCR login, a filled-in `.env`, and one kernel setti
 ```
 backend/    Spring Boot API, Flyway migrations, analytics engine, integrations
 frontend/   React SPA — pages, the shared workspace components, hooks
+e2e/        End-to-end tests of the API and the web interface (Playwright)
 electron/   Desktop wrapper, examination monitoring and the Codeforces window
 extension/  Browser extension build (source in frontend/extension-src)
 deploy/     The runner container's seccomp profile

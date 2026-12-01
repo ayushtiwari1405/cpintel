@@ -2,13 +2,14 @@
 
 ## Running the tests
 
-Three layers, from cheap to thorough. Only the first runs on every push and pull request:
+Four layers. The first and the end-to-end suite run on every push and pull request:
 
 | Layer | What | Where it runs |
 |---|---|---|
 | Unit, component and script tests | the commands below; no running stack | CI and `scripts/ci-local.sh`, every push |
 | Full-stack integration test | the production images under a throwaway Compose project: fresh install, upgrade, API workflow through nginx | `scripts/integration-test.sh`; CI on `main` only |
 | Browser smoke test | a real Chrome through the main journeys | `scripts/e2e-smoke.sh`, by hand |
+| End-to-end suite | Playwright against the API and three browser engines, on a stack of its own | `scripts/e2e-suite.sh`; CI (no Firefox or WebKit on pull requests); `scripts/ci-local.sh --e2e` |
 
 ```bash
 cd backend  && ./mvnw verify    # unit, web-slice and Postgres/Mongo container tests, then the JaCoCo coverage gate
@@ -116,6 +117,28 @@ It needs Docker, Java 21, Node 24 and a Chrome or Chromium (`E2E_CHROME` if it i
 Its containers are `--rm`, labelled and named `cpintel-e2e-*`, on free loopback ports and with no
 named volume, so the development stack and the `cpintel_*` volumes are never touched; passwords
 are generated per run and deleted with its temporary directory, and Codeforces is stubbed.
+
+### End-to-end suite
+
+```bash
+scripts/e2e-suite.sh                    # API, Chromium, Firefox and WebKit; takes its stack down after
+scripts/e2e-suite.sh --project=api      # one project; other Playwright arguments are passed on too
+cd frontend && npm run test:e2e         # the same script
+./scripts/ci-local.sh --e2e             # as part of local CI, on a clean snapshot
+```
+
+It builds the checkout and starts it with throwaway databases, a fake judge and a fake mail
+server, with self-registration closed. It needs Docker, Java 21 and Node 24; its containers are
+named `cpintel-suite-*`, with no volumes, on fixed ports of their own, so one run at a time on a
+machine.
+
+CI runs one job per project (`End-to-end (...)`): the API and Chromium on pull requests, all four
+otherwise. A failed job uploads the report, traces and server logs. The image builds do not wait
+for these jobs.
+
+Some tests are marked *finding*: they cover problems that are still open and are expected to fail,
+so **a passing run does not mean those problems are fixed**. They are listed, with the layout and
+how to debug the suite, in [e2e/README.md](../e2e/README.md#open-findings).
 
 ### Release readiness
 
