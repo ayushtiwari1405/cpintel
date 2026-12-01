@@ -11,10 +11,11 @@
 #   ./scripts/ci-local.sh --no-docker     # skip the image builds (the slow part) and the nginx container test
 #   ./scripts/ci-local.sh --no-cache      # build images without the layer cache, as a cold CI runner does
 #   ./scripts/ci-local.sh --audit         # also the dependency audits: backend scan (needs trivy), frontend; NVD_API_KEY adds OWASP
+#   ./scripts/ci-local.sh --e2e           # also the end-to-end suite in all browsers (needs Docker; adds 15 minutes or so)
 #
 # Stages mirror the CI jobs: workflow lint, backend tests + coverage gate, frontend type check,
 # tests + build, desktop tests, the helper and edge nginx script tests, backend and frontend Docker
-# images. Each stage logs to a file; a failure prints the
+# images, and with --e2e the end-to-end suite. Each stage logs to a file; a failure prints the
 # end of its log and the run carries on, so one push attempt reports every broken stage.
 set -uo pipefail
 
@@ -22,6 +23,7 @@ REPO="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 REF=""
 DOCKER=1
 AUDIT=0
+E2E=0
 NO_CACHE=()
 
 while [[ $# -gt 0 ]]; do
@@ -30,7 +32,8 @@ while [[ $# -gt 0 ]]; do
     --no-docker) DOCKER=0; shift ;;
     --no-cache)  NO_CACHE=(--no-cache); shift ;;
     --audit)     AUDIT=1; shift ;;
-    -h|--help)   sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --e2e)       E2E=1; shift ;;
+    -h|--help)   sed -n '2,/^set /p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 0 ;;
     *)           echo "unknown option: $1 (see --help)" >&2; exit 2 ;;
   esac
 done
@@ -131,6 +134,11 @@ docker_frontend() { docker build "${NO_CACHE[@]}" -t "$TAG-frontend" "$SRC/front
 docker_runner()   { docker build "${NO_CACHE[@]}" --target runner -t "$TAG-runner" "$SRC/backend"; }
 docker_nginx()    { docker build "${NO_CACHE[@]}" -t "$TAG-nginx" "$SRC/nginx"; }
 
+# Browsers run one engine after another here; CI runs them side by side.
+end_to_end() (
+  cd "$SRC" && scripts/e2e-suite.sh
+)
+
 audit_backend() (
   cd "$SRC/backend" && ./mvnw -B org.owasp:dependency-check-maven:13.0.0:check -q \
     -DfailBuildOnCVSS=9 -DnvdApiKey="$NVD_API_KEY"
@@ -172,6 +180,16 @@ elif have_docker; then
 else
   skip "docker: backend image" "docker not available"
   skip "docker: frontend image" "docker not available"
+fi
+
+if [[ $E2E -eq 1 ]]; then
+  if [[ $DOCKER -eq 0 ]]; then
+    skip "end-to-end suite" "--no-docker"
+  elif have_docker; then
+    stage "end-to-end suite" end_to_end
+  else
+    skip "end-to-end suite" "docker not available"
+  fi
 fi
 
 if [[ $AUDIT -eq 1 ]]; then
