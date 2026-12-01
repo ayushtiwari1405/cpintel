@@ -1,0 +1,24 @@
+{
+  "name": "cpintel-e2e",
+  "version": "1.0.0",
+  "description": "End-to-end tests for CPIntel against an isolated stack",
+  "private": true,
+  "scripts": {
+    "stack:up": "node support/stack.mjs up",
+    "stack:rebuild": "node support/stack.mjs down && node support/stack.mjs up --rebuild",
+    "stack:down": "node support/stack.mjs down",
+    "stack:status": "node support/stack.mjs status",
+    "stack:webkit": "node support/stack.mjs webkit",
+    "test": "playwright test",
+    "test:api": "playwright test --project=api",
+    "test:ui": "playwright test --project=chromium --project=firefox --project=webkit",
+    "test:bypass": "playwright test bypass",
+    "typecheck": "tsc --noEmit",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^24.19.4",
+    "typescript": "^5.9.3"
+  }
+}

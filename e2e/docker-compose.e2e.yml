@@ -1,0 +1,60 @@
+# Throwaway databases (no volumes), separate from the app stack.
+name: cpintel-suite
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: cpintel-suite-postgres
+    environment:
+      POSTGRES_DB: cpintel
+      POSTGRES_USER: cpintel
+      POSTGRES_PASSWORD: ${E2E_POSTGRES_PASSWORD:?run through support/stack.mjs}
+    ports:
+      - "127.0.0.1:25433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      # -h skips the temporary init server.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U cpintel -d cpintel"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  mongodb:
+    image: mongo:7.0
+    container_name: cpintel-suite-mongo
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: ${E2E_MONGO_ROOT_PASSWORD:?run through support/stack.mjs}
+      MONGO_INITDB_DATABASE: cpintel
+      MONGO_APP_USER: cpintel_app
+      MONGO_APP_PASSWORD: ${E2E_MONGO_APP_PASSWORD:?run through support/stack.mjs}
+    ports:
+      - "127.0.0.1:27028:27017"
+    tmpfs:
+      - /data/db
+    volumes:
+      # The app's init script creates the backend user.
+      - ${CPINTEL_DIR:?run through support/stack.mjs}/mongo-init.js:/docker-entrypoint-initdb.d/init.js:ro
+    healthcheck:
+      # Healthy only after init completes.
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --quiet "mongodb://cpintel_app:$$MONGO_APP_PASSWORD@$$(hostname -i):27017/cpintel?authSource=cpintel"
+          --eval "db.runCommand({ping:1})"
+      interval: 3s
+      timeout: 10s
+      retries: 30
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: cpintel-suite-redis
+    command: ["redis-server", "--save", "", "--requirepass", "${E2E_REDIS_PASSWORD:?run through support/stack.mjs}"]
+    ports:
+      - "127.0.0.1:26379:6379"
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a ${E2E_REDIS_PASSWORD} ping | grep -qx PONG"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
