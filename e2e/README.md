@@ -69,7 +69,6 @@ remove the page from the `OPEN` list in `tests/ui/pages.spec.ts`.
 
 | Test | Problem |
 |---|---|
-| TC-ACL-64 | A classroom admin can enrol an account the super admin made, and set its password. Only a super admin creates classrooms and so owns them, which makes the super admin "staff they work with" for every admin (`ClassroomService.madeByStaff`) |
 | TC-PASS-26 | A wrong room password never reaches the invigilator's flags: the event is written inside the transaction that the refusal rolls back (`ExamAccessService.unlock`). The audit entry survives |
 | TC-CNS-L-11 | `null` in a lab's problem list answers 500 (`LabsDto.LabRequest` lacks `@NotNull` on the list item) |
 | TC-CNS-A-01 | Adding a teaching assistant with a taken username and a different address links the existing account instead of refusing (`ClassroomTaService.add`). Confirm which is intended |

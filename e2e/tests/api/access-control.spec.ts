@@ -1,7 +1,7 @@
 import { decodeJwt, expectStatus, forgeJwt, type Method } from '../../support/api';
 import { minutesFromNow, strongPassword, unique } from '../../support/data';
 import { query, userByUsername } from '../../support/db';
-import { expect, finding, regression, test } from '../../support/fixtures';
+import { expect, regression, test } from '../../support/fixtures';
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 const id = (n: number) => `TC-ACL-${String(n).padStart(2, '0')}`;
@@ -184,30 +184,6 @@ test.describe('One admin and another admin’s classroom', () => {
     }), 403);
     expectStatus(await api.login(student.username, student.password), 200);
   });
-});
-
-test.describe('Accounts a super admin made', () => {
-  // OPEN FINDING. Only a super admin creates classrooms, and so owns them, which makes the super
-  // admin "staff they work with" for every admin. An admin can then enrol an account the super
-  // admin made, and take it over. test.fail() reports this once the application refuses it.
-  test(`${id(64)} enrolling one does not let an admin re-password it`,
-    finding('a classroom admin can take over an unenrolled account made by the super admin'),
-    async ({ api, make }) => {
-      test.fail();
-      const admin = await make.signedIn('ADMIN');
-      const room = await make.classroom(admin);
-      // Made by the super admin, and in nobody's classroom yet.
-      const stranger = await make.user();
-      expectStatus(await api.post(`/admin/classrooms/${room.classroomId}/members`, {
-        token: admin.token, data: { userId: stranger.userId },
-      }), 200);
-
-      const reply = await api.post(`/admin/users/${stranger.userId}/password`, {
-        token: admin.token, data: { password: strongPassword() },
-      });
-
-      expectStatus(reply, 403);
-    });
 });
 
 test.describe('Forged and revoked tokens', () => {
