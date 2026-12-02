@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom'
+import { Routes, Route, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/store/authStore'
 import { useAuth } from '@/contexts/AuthContext'
 import { homeFor, isAdmin } from '@/utils/roles'
@@ -51,13 +51,31 @@ const VisualisePage     = lazy(() => import('@/pages/VisualisePage'))
  * else; an ordinary one never sees /exam. The server enforces the same split on every request,
  * so this only keeps the screens from offering what would be refused.
  */
+/**
+ * A guard's redirect: <Navigate replace>, except that it fires again on every location update.
+ *
+ * The router applies location changes in a transition, while signing in or out changes the
+ * auth store at once. So a guard can draw its redirect before the router has moved, and if Back
+ * is pressed before the new page is drawn, the pending move is dropped and the router returns to
+ * the location already on screen. <Navigate> fires only when its target changes, so it never
+ * fired again and the page stayed blank. Keying the effect on the location sends it again.
+ */
+function GuardRedirect({ to }: { to: string }) {
+  const navigate = useNavigate()
+  const location = useLocation()
+  useEffect(() => {
+    navigate(to, { replace: true })
+  }, [navigate, to, location])
+  return null
+}
+
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth()
   const mode = useAuthStore(s => s.mode)
   const { pathname } = useLocation()
-  if (!isAuthenticated) return <Navigate to="/login" replace />
-  if (mode === 'EXAM' && pathname !== '/exam') return <Navigate to="/exam" replace />
-  if (mode !== 'EXAM' && pathname === '/exam') return <Navigate to="/compete" replace />
+  if (!isAuthenticated) return <GuardRedirect to="/login" />
+  if (mode === 'EXAM' && pathname !== '/exam') return <GuardRedirect to="/exam" />
+  if (mode !== 'EXAM' && pathname === '/exam') return <GuardRedirect to="/compete" />
   return <>{children}</>
 }
 
@@ -80,7 +98,7 @@ function ExamModePage() {
 function GuestRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth()
   const { user } = useAuth()
-  return !isAuthenticated ? <>{children}</> : <Navigate to={homeFor(user)} replace />
+  return !isAuthenticated ? <>{children}</> : <GuardRedirect to={homeFor(user)} />
 }
 
 /**

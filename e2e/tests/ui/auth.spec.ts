@@ -1,5 +1,5 @@
 import { stackEnv } from '../../support/env';
-import { expect, test } from '../../support/fixtures';
+import { expect, regression, test } from '../../support/fixtures';
 import { LoginPage } from '../../pages/LoginPage';
 import { ProfilePage } from '../../pages/ProfilePage';
 
@@ -89,6 +89,26 @@ test('TC-UI-AUTH-08 signing out closes protected pages, also through Back', asyn
   await page.goto('/profile');
   await expect(page).toHaveURL(/\/login/);
 });
+
+// Signing out changes the auth store at once, while the router moves to /login in a transition.
+// Back pressed before /login is drawn dropped that move, and the guard's redirect, already fired
+// once, never fired again: a blank /dashboard. Back is pressed here the moment /login is pushed.
+test('TC-UI-AUTH-14 Back pressed during sign-out still ends on sign-in',
+  regression('sign-out and Back race'), async ({ page, make, signIn }) => {
+    await signIn(await make.user());
+    await page.evaluate(() => {
+      const push = history.pushState.bind(history);
+      history.pushState = (state: unknown, title: string, url?: string | URL | null) => {
+        push(state, title, url);
+        if (String(url).endsWith('/login')) history.back();
+      };
+    });
+
+    await page.getByRole('button', { name: signOut }).click();
+
+    await expect(page).toHaveURL(/\/login/);
+    await expect(page.getByLabel('Email or username')).toBeVisible();
+  });
 
 test('TC-UI-AUTH-09 the session survives a reload', async ({ page, make, signIn }) => {
   const user = await make.user();
