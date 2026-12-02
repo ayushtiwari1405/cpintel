@@ -65,7 +65,7 @@ in once with a token that can only read packages:
 
 If the organisation makes the packages public instead, skip this step.
 
-`CPINTEL_IMAGE_REPO` in `.env` must name the same `<owner>/<repo>`, lowercase.
+`CPINTEL_IMAGE_REPO` in `.env` must name the same `<owner>/<repo>`, lowercase. To pull from a custom Docker registry instead of GHCR, set `CPINTEL_IMAGE_REGISTRY` (host[:port], no trailing `/`) in `.env` and push the four SHA-tagged images with `scripts/push-images.sh`.
 
 ## 4. Write `.env`
 

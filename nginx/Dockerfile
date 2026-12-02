@@ -10,6 +10,10 @@ COPY security-headers.conf /etc/nginx/security-headers.conf
 COPY templates/ /etc/nginx/templates/
 COPY docker-entrypoint.d/ /docker-entrypoint.d/
 COPY cpintel-cert.sh /usr/local/bin/cpintel-cert
-RUN chmod +x /docker-entrypoint.d/30-cpintel-real-ip.sh /docker-entrypoint.d/40-cpintel-tls.sh /usr/local/bin/cpintel-cert \
+# Scripts checked out on Windows arrive with CRLF endings, which sh cannot run: strip them, and make
+# each executable (30-cpintel-real-ip.sh, 40-cpintel-tls.sh, cpintel-cert).
+RUN for f in /docker-entrypoint.d/*.sh /usr/local/bin/cpintel-cert; do \
+      tr -d '\r' < "$f" > "$f.tmp" && mv "$f.tmp" "$f" && chmod +x "$f"; \
+    done \
  && mkdir -p /var/www/certbot /etc/nginx/tls /etc/nginx/certs
 EXPOSE 80 443

@@ -21,6 +21,7 @@ what Compose requires, so a FAIL here is a failed deploy avoided.
 """
 import argparse
 import datetime
+import ipaddress
 import os
 import re
 import shutil
@@ -154,6 +155,33 @@ def check_settings(env, report):
     else:
         report.line("WARN", "no CPINTEL_ACME_EMAIL and nothing in nginx/certs/: nginx will serve a temporary self-signed certificate")
 
+    registry = env.get("CPINTEL_IMAGE_REGISTRY", "").strip()
+    if registry:
+        if "://" in registry or registry.startswith("/") or registry.endswith("/") or any(c.isspace() for c in registry):
+            report.line("FAIL", "CPINTEL_IMAGE_REGISTRY must not include a scheme, whitespace, or leading/trailing '/'")
+        else:
+            report.line("PASS", "CPINTEL_IMAGE_REGISTRY is set")
+
+    # The edge reads CPINTEL_REAL_IP_FROM (nginx/docker-entrypoint.d/30-cpintel-real-ip.sh).
+    # CPINTEL_TRUSTED_PROXIES is an older name for it that nothing reads any more.
+    if env.get("CPINTEL_TRUSTED_PROXIES", "").strip():
+        report.line("FAIL", "CPINTEL_TRUSTED_PROXIES is no longer read: move its value to CPINTEL_REAL_IP_FROM")
+
+    proxies = [p for p in re.split(r"[\s,]+", env.get("CPINTEL_REAL_IP_FROM", "").strip()) if p]
+    bad_proxies = []
+    for entry in proxies:
+        try:
+            ipaddress.ip_network(entry, strict=False)
+        except ValueError:
+            bad_proxies.append(entry)
+    if bad_proxies:
+        report.line("FAIL", f"CPINTEL_REAL_IP_FROM has {len(bad_proxies)} invalid IP/CIDR entry(ies)")
+    elif proxies:
+        report.line("PASS", f"CPINTEL_REAL_IP_FROM trusts {len(proxies)} proxy CIDR(s)")
+
+    real_ip_header = env.get("CPINTEL_REAL_IP_HEADER", "").strip()
+    if real_ip_header and not re.fullmatch(r"[A-Za-z0-9-]+", real_ip_header):
+        report.line("FAIL", "CPINTEL_REAL_IP_HEADER must be a header name, such as CF-Connecting-IP")
 
 def cors_problem(value):
     """Why this is not an exact http(s) origin, or None. Mirrors CorsConfig.problemWith."""

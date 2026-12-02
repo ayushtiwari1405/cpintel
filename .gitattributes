@@ -1,0 +1,4 @@
+# Keep Linux shell scripts LF across Windows/macOS checkouts so Docker COPY and scp work safely.
+*.sh text eol=lf
+backend/mvnw text eol=lf
+

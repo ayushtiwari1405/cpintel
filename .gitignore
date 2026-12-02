@@ -89,3 +89,6 @@ electron/.toolchain-cache/
 
 # Desktop installers built for this server (scripts/build-desktop.sh)
 desktop/
+
+# Server runtime bundles (scripts/pack-server-bundle.sh)
+cpintel-server-*.tar.gz

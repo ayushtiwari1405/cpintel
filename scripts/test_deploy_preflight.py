@@ -146,6 +146,34 @@ class PreflightTest(unittest.TestCase):
         r = self.run_with(values, "--version", "05c60db")
         self.assertIn("FAIL  docker compose refuses the configuration: REDIS_PASSWORD missing", r.stdout)
 
+    def test_custom_registry_and_trusted_proxies_validation(self):
+        values = good()
+        values["CPINTEL_IMAGE_REGISTRY"] = "registry.example.org:5000"
+        values["CPINTEL_REAL_IP_FROM"] = "192.0.2.10/32, 198.51.100.0/24"
+        values["CPINTEL_REAL_IP_HEADER"] = "CF-Connecting-IP"
+        r = self.run_with(values, "--version", "05c60db")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn("PASS  CPINTEL_IMAGE_REGISTRY is set", r.stdout)
+        self.assertNotIn("registry.example.org:5000", r.stdout)
+        self.assertIn("PASS  CPINTEL_REAL_IP_FROM trusts 2 proxy CIDR(s)", r.stdout)
+
+        bad = good()
+        bad["CPINTEL_IMAGE_REGISTRY"] = "https://registry.example.org/"
+        bad["CPINTEL_REAL_IP_FROM"] = "not-an-ip"
+        bad["CPINTEL_REAL_IP_HEADER"] = "X-A; x"
+        r = self.run_with(bad, "--version", "05c60db")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("FAIL  CPINTEL_IMAGE_REGISTRY must not include a scheme", r.stdout)
+        self.assertIn("FAIL  CPINTEL_REAL_IP_FROM has 1 invalid IP/CIDR", r.stdout)
+        self.assertIn("FAIL  CPINTEL_REAL_IP_HEADER must be", r.stdout)
+
+    def test_the_old_trusted_proxies_name_is_refused(self):
+        values = good()
+        values["CPINTEL_TRUSTED_PROXIES"] = "192.0.2.10/32"
+        r = self.run_with(values, "--version", "05c60db")
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("FAIL  CPINTEL_TRUSTED_PROXIES is no longer read", r.stdout)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
