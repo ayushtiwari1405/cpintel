@@ -32,7 +32,7 @@
     "monaco-editor": "^0.56.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "react-router-dom": "^7.18.4",
+    "react-router-dom": "^7.18.7",
     "recharts": "^2.12.7",
     "tailwind-merge": "^2.3.0",
     "zustand": "^4.5.2"
