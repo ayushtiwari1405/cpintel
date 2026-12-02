@@ -3,7 +3,8 @@ import type { Page } from '@playwright/test';
 export class ForgotPasswordPage {
   constructor(private readonly page: Page) {}
 
-  email = () => this.page.getByLabel('Email');
+  // Exact: the sign-in page's "Email or username" is still there while this page loads.
+  email = () => this.page.getByLabel('Email', { exact: true });
   submit = () => this.page.getByRole('button', { name: /Send me a link|Sending…/ });
   confirmation = () => this.page.getByRole('heading', { name: 'Check your email' });
 
